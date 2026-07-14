@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<title>Cahier de Budget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F7F6;
+    --paper-line:#D8E2EC;
+    --ink:#1B2530;
+    --ink-soft:#54626F;
+    --green-deep:#153A5B;
+    --green-mid:#2C71A6;
+    --gold:#B8863A;
+    --violet:#6B4E8E;
+    --brick:#A8412E;
+    --slate:#3B5978;
+    --gray:#6B7280;
+    --card-bg:#FFFFFF;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image: repeating-linear-gradient(var(--paper) 0px, var(--paper) 27px, var(--paper-line) 28px);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  h1,h2,h3{ font-family:'Fraunces', serif; margin:0; }
+  .mono{ font-family:'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+
+  .layout{ display:flex; align-items:flex-start; min-height:100vh; }
+
+  .sidebar{
+    width:230px; flex-shrink:0; min-height:100vh; position:sticky; top:0;
+    background:var(--green-deep); color:#DCE7F0; padding:calc(26px + env(safe-area-inset-top)) 0 20px;
+    box-shadow:2px 0 12px rgba(21,58,91,0.18);
+  }
+  .sidebar .brand{ padding:0 22px 20px; margin-bottom:12px; border-bottom:1px solid rgba(255,255,255,0.14); }
+  .sidebar .brand h1{ font-size:19px; font-weight:600; color:#F3F6F9; letter-spacing:0.2px; }
+  .sidebar .brand .sub{ font-size:11.5px; color:#9DB8CC; font-style:italic; margin-top:4px; }
+  .side-tabs{ display:flex; flex-direction:column; gap:2px; padding:0 10px; }
+  .tab-btn{
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    background:transparent; border:none; border-left:3px solid transparent;
+    color:#B9CEDD; font-family:'Fraunces', serif; font-size:14px; font-weight:600;
+    padding:11px 13px; border-radius:0 8px 8px 0; cursor:pointer; transition:all 0.15s ease;
+  }
+  .tab-btn .icon{ font-size:17px; width:20px; text-align:center; flex-shrink:0; }
+  .tab-btn:hover{ background:rgba(255,255,255,0.08); color:#fff; }
+  .tab-btn.active{ background:rgba(255,255,255,0.13); color:#fff; border-left:3px solid var(--gold); }
+
+  .main{ flex:1; min-width:0; }
+  .main .inner{ max-width:900px; margin:0 auto; padding:0 0 60px; }
+
+  .topbar{ display:flex; justify-content:space-between; align-items:center; padding:26px 28px 6px; flex-wrap:wrap; gap:14px; }
+  .topbar .page-title{ font-size:22px; font-weight:600; color:var(--green-deep); }
+  .month-nav{ display:flex; align-items:center; gap:10px; }
+  .month-nav button{
+    background:#fff; border:1px solid #D3DEE8; color:var(--green-deep);
+    width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:16px; line-height:1;
+  }
+  .month-nav button:hover{ background:#EAF1F7; }
+  .month-label{ font-family:'IBM Plex Mono', monospace; font-size:13.5px; min-width:140px; text-align:center; text-transform:capitalize; color:var(--ink-soft); }
+
+  @media (max-width:780px){
+    .layout{ flex-direction:column; }
+    .sidebar{ width:100%; min-height:auto; position:static; padding:14px 10px; box-shadow:0 2px 8px rgba(21,58,91,0.18); }
+    .sidebar .brand{ display:none; }
+    .side-tabs{ flex-direction:row; overflow-x:auto; gap:4px; padding:0 4px; }
+    .tab-btn{ flex-direction:column; gap:3px; font-size:10.5px; padding:8px 10px; border-left:none; border-bottom:3px solid transparent; border-radius:8px; white-space:nowrap; }
+    .tab-btn.active{ border-left:none; border-bottom:3px solid var(--gold); }
+  }
+
+  section.block{ padding:22px 28px 4px; }
+  .card{
+    background:var(--card-bg); border-radius:var(--radius); padding:20px 22px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.06), 0 0 0 1px rgba(21,58,91,0.06);
+    margin-bottom:22px;
+  }
+  .card h2{ font-size:16px; font-weight:600; color:var(--green-deep); display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+  .card h2 .eyebrow{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--gold); letter-spacing:1px; display:block; text-transform:uppercase; margin-bottom:3px; font-weight:500;}
+
+  /* Dashboard stat grid */
+  .stat-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(155px,1fr)); gap:16px; margin-bottom:6px; }
+  .stat-box{ background:var(--card-bg); border-radius:var(--radius); padding:14px 16px; box-shadow:0 1px 3px rgba(0,0,0,0.06), 0 0 0 1px rgba(21,58,91,0.06); }
+  .stat-box .label{ font-size:10.5px; text-transform:uppercase; letter-spacing:0.5px; color:var(--ink-soft); font-weight:600;}
+  .stat-box .value{ font-family:'IBM Plex Mono', monospace; font-size:21px; font-weight:600; margin-top:5px; color:var(--ink); }
+  .stat-box .value.positive{ color:var(--green-mid); }
+  .stat-box .value.negative{ color:var(--brick); }
+  .stat-box.editable .value input{
+    font-family:'IBM Plex Mono', monospace; font-size:19px; font-weight:600; border:none; border-bottom:1px dashed var(--gold);
+    width:100%; padding:2px 0; background:transparent;
+  }
+
+  /* Pacing gauge - signature element */
+  .pace-wrap{ position:relative; }
+  .pace-track{
+    position:relative; height:34px; border-radius:6px; background:#EEEEE4;
+    border:1px solid #E1DFD2; overflow:visible;
+  }
+  .pace-fill{ position:absolute; top:0; left:0; height:100%; border-radius:6px 0 0 6px; background:var(--green-mid); transition:width 0.4s ease; }
+  .pace-fill.over{ background:var(--brick); }
+  .pace-marker{
+    position:absolute; top:-6px; bottom:-6px; width:0; border-left:2px dashed var(--gold);
+  }
+  .pace-marker .tag{
+    position:absolute; top:-20px; left:50%; transform:translateX(-50%); font-size:10px;
+    background:var(--gold); color:#fff; padding:1px 6px; border-radius:3px; white-space:nowrap;
+  }
+  .pace-legend{ display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-soft); margin-top:8px;}
+  .pace-verdict{ margin-top:10px; font-size:13.5px; padding:8px 12px; border-radius:6px; }
+  .pace-verdict.good{ background:#E4EEF6; color:var(--green-deep); }
+  .pace-verdict.bad{ background:#FBEAE6; color:var(--brick); }
+
+  table{ width:100%; border-collapse:collapse; }
+  th{ text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--ink-soft); font-weight:600; padding:6px 8px; border-bottom:2px solid var(--paper-line); }
+  td{ padding:8px 8px; border-bottom:1px solid #EFEEE6; font-size:14px; vertical-align:middle;}
+  tr.paid td{ color:#9AA59D; }
+  tr.paid .nom{ text-decoration:line-through; }
+  tr.offcycle td{ color:#B7B6A9; font-style:italic; }
+  .tag-cat{ font-size:11px; padding:2px 8px; border-radius:20px; color:#fff; display:inline-block; }
+  .tag-freq{ font-size:10.5px; padding:1px 7px; border-radius:20px; color:var(--green-deep); background:#DFEBF5; display:inline-block; margin-left:5px; }
+  .amount{ text-align:right; font-weight:600; }
+  .del-btn{ background:none; border:none; color:#C7A9A2; cursor:pointer; font-size:15px; padding:2px 6px;}
+  .del-btn:hover{ color:var(--brick); }
+  input[type=checkbox]{ width:17px; height:17px; accent-color:var(--green-mid); cursor:pointer;}
+  .paid-date{ font-size:10.5px; color:#9AA59D; display:block; margin-top:1px;}
+  .offcycle-note{ font-size:11px; color:#B7B6A9; font-style:italic; }
+
+  .add-form{ display:flex; gap:8px; margin-top:14px; flex-wrap:wrap; align-items:center;}
+  .add-form input[type=text], .add-form input[type=number], .add-form select, .add-form input[type=date], .add-form input[type=month]{
+    padding:7px 9px; border:1px solid #DAD8CB; border-radius:6px; font-size:13.5px; font-family:'Inter',sans-serif; background:#FCFBF7;
+  }
+  .add-form input[type=text]{ flex:1; min-width:120px;}
+  .add-form input[type=number]{ width:100px;}
+  .btn{
+    background:var(--green-deep); color:#fff; border:none; padding:8px 14px; border-radius:6px;
+    font-size:13.5px; font-weight:500; cursor:pointer;
+  }
+  .btn:hover{ background:#173d30; }
+  .btn.secondary{ background:transparent; color:var(--green-deep); border:1px solid var(--green-deep);}
+  .btn.secondary:hover{ background:#EEF5F0; }
+  .empty{ font-size:13px; color:var(--ink-soft); font-style:italic; padding:10px 0;}
+
+  .two-col{ display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:820px){ .two-col{ grid-template-columns:1fr; } }
+
+  /* savings & credits */
+  .balance-big{ font-family:'IBM Plex Mono', monospace; font-size:28px; font-weight:600; color:var(--green-deep); }
+  .hist-item{ display:flex; justify-content:space-between; font-size:12.5px; padding:5px 0; border-bottom:1px dashed #EFEEE6; color:var(--ink-soft); }
+  .credit-item{ margin-bottom:16px; }
+  .credit-item .name-row{ display:flex; justify-content:space-between; font-size:14px; font-weight:600; margin-bottom:5px;}
+  .progress-bar{ height:9px; border-radius:5px; background:#EEEEE4; overflow:hidden; }
+  .progress-bar .fill{ height:100%; background:var(--slate); }
+  .credit-sub{ display:flex; justify-content:space-between; font-size:11.5px; color:var(--ink-soft); margin-top:4px;}
+
+  /* goal stamps */
+  .goals-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:18px; }
+  .goal-stamp{ text-align:center; }
+  .stamp-circle{
+    width:110px; height:110px; border-radius:50%; margin:0 auto 8px;
+    display:flex; align-items:center; justify-content:center; position:relative;
+  }
+  .stamp-circle::before{
+    content:''; position:absolute; inset:8px; border-radius:50%; background:var(--card-bg);
+    border:2px dotted rgba(184,134,58,0.5);
+  }
+  .stamp-circle.mini{ width:74px; height:74px; }
+  .stamp-inner{ position:relative; z-index:1; text-align:center; }
+  .stamp-inner .pct{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:17px; color:var(--ink); }
+  .stamp-circle.mini .pct{ font-size:13px; }
+  .stamp-inner .icon{ font-size:20px; }
+  .stamp-circle.mini .icon{ font-size:15px; }
+  .goal-name{ font-size:13px; font-weight:600; margin-top:2px;}
+  .goal-amounts{ font-size:11px; color:var(--ink-soft); margin-top:1px;}
+  .goal-forecast{ font-size:10.5px; color:var(--ink-soft); margin-top:5px; line-height:1.4; }
+  .goal-forecast.good{ color:var(--green-mid); font-weight:600; }
+  .goal-edit-group{ display:flex; flex-direction:column; gap:5px; margin-top:8px; align-items:center; }
+  .goal-edit{ display:flex; gap:4px; justify-content:center; }
+  .goal-edit input{ width:70px; font-size:12px; padding:3px 5px; border:1px solid #DAD8CB; border-radius:5px;}
+  .goal-edit button{ font-size:11px; padding:3px 7px; border-radius:5px; border:none; background:var(--green-deep); color:#fff; cursor:pointer;}
+  .mini-goals-row{ display:flex; gap:22px; flex-wrap:wrap; }
+  .mini-goal{ text-align:center; }
+  .mini-goal .goal-name{ font-size:11.5px; }
+
+  footer.note{ text-align:center; font-size:11.5px; color:var(--ink-soft); padding:20px; font-style:italic;}
+  .loading{ text-align:center; padding:80px 20px; color:var(--ink-soft); font-family:'Fraunces',serif; font-size:18px;}
+</style>
+</head>
+<body>
+<div id="root" class="loading">Ouverture du cahier…</div>
+
+<script>
+const CATEGORIES = {
+  logement:{label:'Logement', color:'#3B5978'},
+  alimentation:{label:'Alimentation', color:'#2F6B52'},
+  transport:{label:'Transport', color:'#B8863A'},
+  loisirs:{label:'Loisirs', color:'#6B4E8E'},
+  sante:{label:'Santé', color:'#A8412E'},
+  autre:{label:'Autre', color:'#6B7280'}
+};
+const GOAL_ICONS = ['✈️','🚗','🏠','🎯','💍','🎓'];
+const FREQUENCES = [
+  {v:1, label:'Tous les mois'},
+  {v:2, label:'Tous les 2 mois'},
+  {v:3, label:'Tous les 3 mois (trimestriel)'},
+  {v:6, label:'Tous les 6 mois (semestriel)'},
+  {v:12, label:'1 fois par an'}
+];
+const TABS = [
+  {k:'dashboard', label:'Tableau de bord'},
+  {k:'recurring', label:'Récurrentes'},
+  {k:'onetime', label:'Ponctuelles'},
+  {k:'savings', label:'Épargne'},
+  {k:'credits', label:'Crédits'},
+  {k:'goals', label:'Objectifs'}
+];
+
+let state = {
+  config: { revenuMensuel: 0 },
+  recurring: [],
+  months: {},   // key YYYY-MM -> { oneTime:[], oneTimeIncome:[], paid:{ id:{done,date} } }
+  savingsAccounts: [],  // [{id, nom, balance, history:[{date,montant,note}]}]
+  credits: [],
+  goals: []
+};
+let currentDate = new Date();
+let currentTab = 'dashboard';
+
+function monthKey(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
+function monthLabel(d){
+  return d.toLocaleDateString('fr-FR', { month:'long', year:'numeric' });
+}
+function fmt(n){
+  return (Math.round((n||0)*100)/100).toLocaleString('fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
+}
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+
+function monthsBetween(fromKey, toKey){
+  const [fy,fm] = fromKey.split('-').map(Number);
+  const [ty,tm] = toKey.split('-').map(Number);
+  return (ty-fy)*12 + (tm-fm);
+}
+function recurringAppliesInMonth(r, mKey){
+  const freq = r.frequenceMois||1;
+  if(freq<=1) return true;
+  const anchor = r.ancrage || mKey;
+  const diff = monthsBetween(anchor, mKey);
+  if(diff<0) return false;
+  return diff % freq === 0;
+}
+function freqLabel(v){
+  const f = FREQUENCES.find(f=>f.v===v);
+  return f ? f.label : 'Tous les mois';
+}
+
+function ensureMonth(key){
+  if(!state.months[key]){ state.months[key] = { oneTime:[], oneTimeIncome:[], paid:{} }; }
+  if(!state.months[key].oneTimeIncome){ state.months[key].oneTimeIncome = []; }
+  return state.months[key];
+}
+
+// Couche de stockage adaptative : utilise window.storage si disponible (aperçu Claude),
+// sinon bascule sur localStorage du navigateur (fichier ouvert en local ou hébergé ailleurs).
+const hasClaudeStorage = (typeof window.storage !== 'undefined' && window.storage && typeof window.storage.get === 'function');
+let storageWarningShown = false;
+
+async function storageGet(key){
+  if(hasClaudeStorage){
+    try{ return await window.storage.get(key, false); }
+    catch(e){ return null; }
+  }
+  try{
+    const v = localStorage.getItem('cahier-budget:'+key);
+    return v!==null ? {value:v} : null;
+  }catch(e){
+    if(!storageWarningShown){ storageWarningShown = true; console.warn('Aucun stockage disponible : les données ne seront pas conservées.'); }
+    return null;
+  }
+}
+async function storageSet(key, value){
+  if(hasClaudeStorage){
+    try{ await window.storage.set(key, value, false); return; }
+    catch(e){ /* on tente quand même localStorage en secours */ }
+  }
+  try{ localStorage.setItem('cahier-budget:'+key, value); }
+  catch(e){
+    if(!storageWarningShown){ storageWarningShown = true; console.warn('Aucun stockage disponible : les données ne seront pas conservées.'); }
+  }
+}
+
+async function loadAll(){
+  try{
+    const keys = ['config','recurring','savingsAccounts','credits','goals'];
+    const results = await Promise.all(keys.map(k => storageGet(k)));
+    results.forEach((r,i) => { if(r) state[keys[i]] = JSON.parse(r.value); });
+    if(!results[2]){
+      // migration depuis l'ancienne épargne unique (clé 'savings')
+      const old = await storageGet('savings');
+      if(old){
+        const legacy = JSON.parse(old.value);
+        state.savingsAccounts = [{ id:uid(), nom:'Épargne', balance: legacy.balance||0, history: legacy.history||[] }];
+        await save('savingsAccounts', state.savingsAccounts);
+      }
+    }
+    const mk = monthKey(currentDate);
+    const mr = await storageGet('month:'+mk);
+    if(mr) state.months[mk] = JSON.parse(mr.value);
+    ensureMonth(mk);
+  }catch(e){
+    console.error('Erreur au chargement des données', e);
+  }
+  render();
+}
+async function ensureMonthLoaded(key){
+  if(state.months[key]) return;
+  try{
+    const mr = await storageGet('month:'+key);
+    state.months[key] = mr ? JSON.parse(mr.value) : { oneTime:[], oneTimeIncome:[], paid:{} };
+  }catch(e){
+    state.months[key] = { oneTime:[], oneTimeIncome:[], paid:{} };
+  }
+  ensureMonth(key);
+}
+async function save(key, value){
+  try{ await storageSet(key, JSON.stringify(value)); }
+  catch(e){ console.error('Erreur de sauvegarde', key, e); }
+}
+async function saveMonth(key){ await save('month:'+key, state.months[key]); }
+
+// ---------- actions ----------
+function setTab(t){ currentTab = t; render(); }
+async function setRevenu(v){
+  state.config.revenuMensuel = parseFloat(v)||0;
+  await save('config', state.config);
+  render();
+}
+async function changeMonth(delta){
+  currentDate.setMonth(currentDate.getMonth()+delta);
+  const key = monthKey(currentDate);
+  root.classList.add('loading');
+  await ensureMonthLoaded(key);
+  render();
+}
+async function addRecurring(nom, montant, cat, freq, ancrage){
+  state.recurring.push({id:uid(), nom, montant:parseFloat(montant)||0, categorie:cat, frequenceMois:parseInt(freq)||1, ancrage: ancrage||monthKey(currentDate)});
+  await save('recurring', state.recurring);
+  render();
+}
+async function deleteRecurring(id){
+  state.recurring = state.recurring.filter(r=>r.id!==id);
+  await save('recurring', state.recurring);
+  render();
+}
+async function addOneTime(nom, montant, cat, date){
+  const key = monthKey(currentDate);
+  const m = ensureMonth(key);
+  m.oneTime.push({id:uid(), nom, montant:parseFloat(montant)||0, categorie:cat, date: date||todayISO()});
+  await saveMonth(key);
+  render();
+}
+async function deleteOneTime(id){
+  const key = monthKey(currentDate);
+  const m = ensureMonth(key);
+  m.oneTime = m.oneTime.filter(o=>o.id!==id);
+  delete m.paid['o-'+id];
+  await saveMonth(key);
+  render();
+}
+async function addOneTimeIncome(nom, montant, date){
+  const key = monthKey(currentDate);
+  const m = ensureMonth(key);
+  m.oneTimeIncome.push({id:uid(), nom, montant:parseFloat(montant)||0, date: date||todayISO()});
+  await saveMonth(key);
+  render();
+}
+async function deleteOneTimeIncome(id){
+  const key = monthKey(currentDate);
+  const m = ensureMonth(key);
+  m.oneTimeIncome = m.oneTimeIncome.filter(o=>o.id!==id);
+  await saveMonth(key);
+  render();
+}
+async function togglePaid(expenseKey){
+  const key = monthKey(currentDate);
+  const m = ensureMonth(key);
+  const cur = m.paid[expenseKey];
+  if(cur && cur.done){ m.paid[expenseKey] = {done:false, date:null}; }
+  else{ m.paid[expenseKey] = {done:true, date:todayISO()}; }
+  await saveMonth(key);
+  render();
+}
+async function addSavingsAccount(nom){
+  state.savingsAccounts.push({id:uid(), nom: nom||'Épargne', balance:0, history:[]});
+  await save('savingsAccounts', state.savingsAccounts);
+  render();
+}
+async function addSavingsTx(accountId, montant, note){
+  const acc = state.savingsAccounts.find(a=>a.id===accountId);
+  if(!acc) return;
+  const v = parseFloat(montant)||0;
+  acc.balance += v;
+  acc.history.unshift({date:todayISO(), montant:v, note: note||(v>=0?'Versement':'Retrait')});
+  acc.history = acc.history.slice(0,25);
+  await save('savingsAccounts', state.savingsAccounts);
+  render();
+}
+async function deleteSavingsAccount(id){
+  state.savingsAccounts = state.savingsAccounts.filter(a=>a.id!==id);
+  await save('savingsAccounts', state.savingsAccounts);
+  render();
+}
+async function addCredit(nom, montantTotal, mensualite, restant){
+  state.credits.push({id:uid(), nom, montantTotal:parseFloat(montantTotal)||0, mensualite:parseFloat(mensualite)||0, restant:parseFloat(restant)||0});
+  await save('credits', state.credits);
+  render();
+}
+async function payCreditInstallment(id){
+  const c = state.credits.find(c=>c.id===id);
+  if(!c) return;
+  c.restant = Math.max(0, c.restant - c.mensualite);
+  await save('credits', state.credits);
+  render();
+}
+async function deleteCredit(id){
+  state.credits = state.credits.filter(c=>c.id!==id);
+  await save('credits', state.credits);
+  render();
+}
+async function addGoal(nom, cible, icone, versementMensuel, actuel){
+  state.goals.push({id:uid(), nom, cible:parseFloat(cible)||0, actuel:parseFloat(actuel)||0, icone: icone||'🎯', versementMensuel:parseFloat(versementMensuel)||0});
+  await save('goals', state.goals);
+  render();
+}
+async function updateGoalActuel(id, val){
+  const g = state.goals.find(g=>g.id===id);
+  if(!g) return;
+  g.actuel = parseFloat(val)||0;
+  await save('goals', state.goals);
+  render();
+}
+async function updateGoalVersement(id, val){
+  const g = state.goals.find(g=>g.id===id);
+  if(!g) return;
+  g.versementMensuel = parseFloat(val)||0;
+  await save('goals', state.goals);
+  render();
+}
+async function deleteGoal(id){
+  state.goals = state.goals.filter(g=>g.id!==id);
+  await save('goals', state.goals);
+  render();
+}
+
+// ---------- render helpers ----------
+const root = document.getElementById('root');
+
+function catSelectOptions(){
+  return Object.entries(CATEGORIES).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+}
+function catTag(cat){
+  const c = CATEGORIES[cat]||CATEGORIES.autre;
+  return `<span class="tag-cat" style="background:${c.color}">${c.label}</span>`;
+}
+function freqSelectOptions(){
+  return FREQUENCES.map(f=>`<option value="${f.v}">${f.label}</option>`).join('');
+}
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s||''; return d.innerHTML;
+}
+
+function computeMonthNumbers(){
+  const key = monthKey(currentDate);
+  const m = ensureMonth(key);
+  const applicableRecurring = state.recurring.filter(r=>recurringAppliesInMonth(r, key));
+  const recurringTotal = applicableRecurring.reduce((s,r)=>s+r.montant,0);
+  const oneTimeTotal = m.oneTime.reduce((s,o)=>s+o.montant,0);
+  const totalPrevu = recurringTotal + oneTimeTotal;
+  const oneTimeIncomeTotal = m.oneTimeIncome.reduce((s,o)=>s+o.montant,0);
+
+  let paidTotal = 0;
+  applicableRecurring.forEach(r=>{ const p = m.paid['r-'+r.id]; if(p&&p.done) paidTotal += r.montant; });
+  m.oneTime.forEach(o=>{ const p = m.paid['o-'+o.id]; if(p&&p.done) paidTotal += o.montant; });
+
+  const revenuFixe = state.config.revenuMensuel;
+  const revenu = revenuFixe + oneTimeIncomeTotal;
+  const resteActuel = revenu - paidTotal;
+  const restePrevu = revenu - totalPrevu;
+
+  const now = new Date();
+  const isCurrentMonth = (now.getFullYear()===currentDate.getFullYear() && now.getMonth()===currentDate.getMonth());
+  const daysInMonth = new Date(currentDate.getFullYear(), currentDate.getMonth()+1, 0).getDate();
+  const dayOfMonth = isCurrentMonth ? now.getDate() : daysInMonth;
+  const idealPace = totalPrevu>0 ? (dayOfMonth/daysInMonth)*totalPrevu : 0;
+  const paceRatio = totalPrevu>0 ? Math.min(1, paidTotal/totalPrevu) : 0;
+  const markerRatio = totalPrevu>0 ? Math.min(1, idealPace/totalPrevu) : 0;
+  const isOverPace = paidTotal > idealPace + 0.01;
+
+  return { key, m, applicableRecurring, recurringTotal, oneTimeTotal, oneTimeIncomeTotal, totalPrevu, paidTotal, revenuFixe, revenu, resteActuel, restePrevu, isCurrentMonth, daysInMonth, dayOfMonth, idealPace, paceRatio, markerRatio, isOverPace };
+}
+
+function paceGaugeHtml(n){
+  return `
+  <div class="pace-wrap">
+    <div class="pace-track">
+      <div class="pace-fill ${n.isOverPace?'over':''}" style="width:${n.paceRatio*100}%"></div>
+      ${n.isCurrentMonth ? `<div class="pace-marker" style="left:${n.markerRatio*100}%"><span class="tag">aujourd'hui</span></div>` : ''}
+    </div>
+    <div class="pace-legend">
+      <span>0 €</span>
+      <span>${fmt(n.totalPrevu)} prévu</span>
+    </div>
+    ${n.isCurrentMonth ? `<div class="pace-verdict ${n.isOverPace?'bad':'good'}">
+      ${n.isOverPace
+        ? `Vous avez déjà payé ${fmt(n.paidTotal-n.idealPace)} de plus que le rythme théorique du ${n.dayOfMonth}${n.dayOfMonth>1?'e':'er'} jour du mois.`
+        : `Vous êtes dans le rythme : il serait normal d'avoir payé ${fmt(n.idealPace)} à ce stade du mois.`}
+    </div>` : ''}
+  </div>`;
+}
+
+function sidebarHtml(){
+  return `
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>Cahier de Budget</h1>
+      <div class="sub">tenu au fil des mois</div>
+    </div>
+    <nav class="side-tabs">
+      ${TABS.map(t=>`<button class="tab-btn ${currentTab===t.k?'active':''}" onclick="setTab('${t.k}')"><span>${t.label}</span></button>`).join('')}
+    </nav>
+  </aside>`;
+}
+
+function topbarHtml(){
+  const active = TABS.find(t=>t.k===currentTab);
+  return `
+  <div class="topbar">
+    <div class="page-title">${active ? active.label : ''}</div>
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <div class="month-label">${monthLabel(currentDate)}</div>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+  </div>`;
+}
+
+function dashboardHtml(n){
+  const creditsRestant = state.credits.reduce((s,c)=>s+c.restant,0);
+  const epargneTotal = state.savingsAccounts.reduce((s,a)=>s+a.balance,0);
+  return `
+  <div class="stat-grid">
+    <div class="stat-box editable">
+      <div class="label">Revenu mensuel fixe</div>
+      <div class="value"><input class="mono" type="number" value="${n.revenuFixe||''}" placeholder="0" onchange="setRevenu(this.value)"></div>
+    </div>
+    <div class="stat-box"><div class="label">Revenu total du mois</div><div class="value">${fmt(n.revenu)}</div></div>
+    <div class="stat-box"><div class="label">Dépenses prévues</div><div class="value">${fmt(n.totalPrevu)}</div></div>
+    <div class="stat-box"><div class="label">Déjà payé</div><div class="value">${fmt(n.paidTotal)}</div></div>
+    <div class="stat-box"><div class="label">Reste à vivre (aujourd'hui)</div><div class="value ${n.resteActuel>=0?'positive':'negative'}">${fmt(n.resteActuel)}</div></div>
+    <div class="stat-box"><div class="label">Reste à vivre prévu (fin de mois)</div><div class="value ${n.restePrevu>=0?'positive':'negative'}">${fmt(n.restePrevu)}</div></div>
+    <div class="stat-box"><div class="label">Solde épargne (total)</div><div class="value">${fmt(epargneTotal)}</div></div>
+    <div class="stat-box"><div class="label">Restant dû (crédits)</div><div class="value">${fmt(creditsRestant)}</div></div>
+  </div>
+
+  <div class="card">
+    <h2><div><span class="eyebrow">Rythme du mois</span>Jauge de rythme des dépenses</div></h2>
+    ${paceGaugeHtml(n)}
+  </div>
+
+  <div class="card">
+    <h2><div><span class="eyebrow">Projets futurs</span>Objectifs en cours</div></h2>
+    ${state.goals.length===0 ? "<div class=\"empty\">Aucun objectif — ajoutez-en un dans l'onglet Objectifs.</div>" : `
+    <div class="mini-goals-row">
+      ${state.goals.map(g=>{
+        const pct = g.cible>0 ? Math.min(100, Math.round(g.actuel/g.cible*100)) : 0;
+        const color = pct>=100 ? '#2C71A6' : '#B8863A';
+        return `<div class="mini-goal">
+          <div class="stamp-circle mini" style="background:conic-gradient(${color} ${pct*3.6}deg, #EEEEE4 0deg)">
+            <div class="stamp-inner"><div class="icon">${g.icone}</div><div class="pct">${pct}%</div></div>
+          </div>
+          <div class="goal-name">${escapeHtml(g.nom)}</div>
+        </div>`;
+      }).join('')}
+    </div>`}
+  </div>`;
+}
+
+function recurringHtml(n){
+  const key = n.key, m = n.m;
+  return `
+  <div class="card">
+    <h2><div><span class="eyebrow">Chaque mois (ou presque)</span>Dépenses récurrentes</div></h2>
+    ${state.recurring.length===0 ? '<div class="empty">Aucune dépense récurrente pour l’instant.</div>' : `
+    <table>
+      <thead><tr><th></th><th>Nom</th><th>Catégorie / fréquence</th><th class="amount">Montant</th><th></th></tr></thead>
+      <tbody>
+        ${state.recurring.map(r=>{
+          const pid = 'r-'+r.id;
+          const p = m.paid[pid];
+          const done = p&&p.done;
+          const applies = recurringAppliesInMonth(r, key);
+          if(!applies){
+            return `<tr class="offcycle">
+              <td><span class="offcycle-note">—</span></td>
+              <td><span class="nom">${escapeHtml(r.nom)}</span><span class="offcycle-note" style="display:block;">Hors cycle ce mois-ci</span></td>
+              <td>${catTag(r.categorie)}<span class="tag-freq">${freqLabel(r.frequenceMois)}</span></td>
+              <td class="amount mono">${fmt(r.montant)}</td>
+              <td><button class="del-btn" onclick="deleteRecurring('${r.id}')">✕</button></td>
+            </tr>`;
+          }
+          return `<tr class="${done?'paid':''}">
+            <td><input type="checkbox" ${done?'checked':''} onchange="togglePaid('${pid}')"></td>
+            <td><span class="nom">${escapeHtml(r.nom)}</span>${done&&p.date?`<span class="paid-date">payé le ${p.date.split('-').reverse().join('/')}</span>`:''}</td>
+            <td>${catTag(r.categorie)}<span class="tag-freq">${freqLabel(r.frequenceMois)}</span></td>
+            <td class="amount mono">${fmt(r.montant)}</td>
+            <td><button class="del-btn" onclick="deleteRecurring('${r.id}')">✕</button></td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`}
+    <form class="add-form" onsubmit="event.preventDefault(); const f=this; addRecurring(f.nom.value, f.montant.value, f.cat.value, f.freq.value, f.ancrage.value); f.reset();">
+      <input type="text" name="nom" placeholder="Loyer, assurance auto…" required>
+      <input type="number" step="0.01" name="montant" placeholder="Montant" required>
+      <select name="cat">${catSelectOptions()}</select>
+      <select name="freq">${freqSelectOptions()}</select>
+      <input type="month" name="ancrage" value="${key}" title="Mois de référence (pour les fréquences autres que mensuelle)">
+      <button class="btn" type="submit">Ajouter</button>
+    </form>
+  </div>`;
+}
+
+function onetimeHtml(n){
+  const m = n.m;
+  return `
+  <div class="two-col">
+    <div class="card">
+      <h2><div><span class="eyebrow">${monthLabel(currentDate)}</span>Dépenses ponctuelles</div></h2>
+      ${m.oneTime.length===0 ? '<div class="empty">Aucune dépense ponctuelle ce mois-ci.</div>' : `
+      <table>
+        <thead><tr><th></th><th>Nom</th><th>Catégorie</th><th class="amount">Montant</th><th></th></tr></thead>
+        <tbody>
+          ${m.oneTime.map(o=>{
+            const pid = 'o-'+o.id;
+            const p = m.paid[pid];
+            const done = p&&p.done;
+            return `<tr class="${done?'paid':''}">
+              <td><input type="checkbox" ${done?'checked':''} onchange="togglePaid('${pid}')"></td>
+              <td><span class="nom">${escapeHtml(o.nom)}</span>${done&&p.date?`<span class="paid-date">payé le ${p.date.split('-').reverse().join('/')}</span>`:''}</td>
+              <td>${catTag(o.categorie)}</td>
+              <td class="amount mono">${fmt(o.montant)}</td>
+              <td><button class="del-btn" onclick="deleteOneTime('${o.id}')">✕</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`}
+      <form class="add-form" onsubmit="event.preventDefault(); const f=this; addOneTime(f.nom.value, f.montant.value, f.cat.value, f.date.value); f.reset();">
+        <input type="text" name="nom" placeholder="Réparation, cadeau…" required>
+        <input type="number" step="0.01" name="montant" placeholder="Montant" required>
+        <select name="cat">${catSelectOptions()}</select>
+        <input type="date" name="date" value="${todayISO()}">
+        <button class="btn" type="submit">Ajouter</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2><div><span class="eyebrow">${monthLabel(currentDate)}</span>Revenus ponctuels</div></h2>
+      ${m.oneTimeIncome.length===0 ? '<div class="empty">Aucun revenu ponctuel ce mois-ci (prime, remboursement…).</div>' : `
+      <table>
+        <thead><tr><th>Nom</th><th>Date</th><th class="amount">Montant</th><th></th></tr></thead>
+        <tbody>
+          ${m.oneTimeIncome.map(o=>`<tr>
+            <td><span class="nom">${escapeHtml(o.nom)}</span></td>
+            <td class="mono" style="font-size:12.5px; color:var(--ink-soft);">${o.date.split('-').reverse().join('/')}</td>
+            <td class="amount mono" style="color:var(--green-mid);">+${fmt(o.montant)}</td>
+            <td><button class="del-btn" onclick="deleteOneTimeIncome('${o.id}')">✕</button></td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`}
+      <form class="add-form" onsubmit="event.preventDefault(); const f=this; addOneTimeIncome(f.nom.value, f.montant.value, f.date.value); f.reset();">
+        <input type="text" name="nom" placeholder="Prime, remboursement…" required>
+        <input type="number" step="0.01" name="montant" placeholder="Montant" required>
+        <input type="date" name="date" value="${todayISO()}">
+        <button class="btn" type="submit">Ajouter</button>
+      </form>
+    </div>
+  </div>`;
+}
+
+function savingsHtml(){
+  const total = state.savingsAccounts.reduce((s,a)=>s+a.balance,0);
+  return `
+  <div class="card">
+    <h2><div><span class="eyebrow">Bas de laine</span>Épargne totale</div></h2>
+    <div class="balance-big">${fmt(total)}</div>
+  </div>
+
+  ${state.savingsAccounts.length===0 ? '<div class="card"><div class="empty">Aucune épargne enregistrée — créez un premier compte ci-dessous (Livret A, Compte voyage…).</div></div>' : state.savingsAccounts.map(a=>`
+  <div class="card">
+    <h2><div><span class="eyebrow">Compte</span>${escapeHtml(a.nom)}</div><button class="del-btn" onclick="deleteSavingsAccount('${a.id}')">✕</button></h2>
+    <div class="balance-big">${fmt(a.balance)}</div>
+    <form class="add-form" style="margin-top:14px;" onsubmit="event.preventDefault(); const f=this; addSavingsTx('${a.id}', f.montant.value, f.note.value); f.reset();">
+      <input type="number" step="0.01" name="montant" placeholder="+100 ou -50" required>
+      <input type="text" name="note" placeholder="Note (optionnel)">
+      <button class="btn" type="submit">Enregistrer</button>
+    </form>
+    ${a.history.length ? `<div style="margin-top:14px;">
+      ${a.history.map(h=>`<div class="hist-item"><span>${h.date.split('-').reverse().join('/')} — ${escapeHtml(h.note)}</span><span class="mono">${h.montant>=0?'+':''}${fmt(h.montant)}</span></div>`).join('')}
+    </div>` : ''}
+  </div>`).join('')}
+
+  <div class="card">
+    <h2><div><span class="eyebrow">Nouveau</span>Créer un compte d'épargne</div></h2>
+    <form class="add-form" onsubmit="event.preventDefault(); const f=this; addSavingsAccount(f.nom.value); f.reset();">
+      <input type="text" name="nom" placeholder="Livret A, Compte voyage, PEL…" required>
+      <button class="btn" type="submit">Créer</button>
+    </form>
+  </div>`;
+}
+
+function creditsHtml(){
+  return `
+  <div class="card">
+    <h2><div><span class="eyebrow">Emprunts</span>Crédits restants</div></h2>
+    ${state.credits.length===0 ? '<div class="empty">Aucun crédit enregistré.</div>' : state.credits.map(c=>{
+      const pct = c.montantTotal>0 ? Math.max(0,Math.min(100,100-(c.restant/c.montantTotal*100))) : 0;
+      return `<div class="credit-item">
+        <div class="name-row"><span>${escapeHtml(c.nom)}</span><button class="del-btn" onclick="deleteCredit('${c.id}')">✕</button></div>
+        <div class="progress-bar"><div class="fill" style="width:${pct}%"></div></div>
+        <div class="credit-sub">
+          <span>Restant dû : <strong class="mono">${fmt(c.restant)}</strong> / ${fmt(c.montantTotal)}</span>
+          <span>Mensualité ${fmt(c.mensualite)}</span>
+        </div>
+        <button class="btn secondary" style="margin-top:8px; padding:4px 10px; font-size:12px;" onclick="payCreditInstallment('${c.id}')">Marquer mensualité payée</button>
+      </div>`;
+    }).join('')}
+    <form class="add-form" onsubmit="event.preventDefault(); const f=this; addCredit(f.nom.value, f.total.value, f.mens.value, f.restant.value); f.reset();">
+      <input type="text" name="nom" placeholder="Prêt auto, immobilier…" required>
+      <input type="number" step="0.01" name="total" placeholder="Montant total" required>
+      <input type="number" step="0.01" name="mens" placeholder="Mensualité" required>
+      <input type="number" step="0.01" name="restant" placeholder="Restant dû" required>
+      <button class="btn" type="submit">Ajouter</button>
+    </form>
+  </div>`;
+}
+
+function goalForecast(g){
+  if(g.cible<=0) return {done:false, noGoal:true};
+  if(g.actuel>=g.cible) return {done:true};
+  if(!g.versementMensuel || g.versementMensuel<=0) return {done:false, noPace:true};
+  const manque = g.cible - g.actuel;
+  const mois = Math.ceil(manque / g.versementMensuel);
+  const base = new Date();
+  const target = new Date(base.getFullYear(), base.getMonth()+mois, 1);
+  return {done:false, noPace:false, mois, target};
+}
+
+function goalsHtml(){
+  return `
+  <div class="card">
+    <h2><div><span class="eyebrow">Projets futurs</span>Objectifs d'épargne</div></h2>
+    ${state.goals.length===0 ? '<div class="empty">Aucun objectif pour l’instant — voyage, voiture, appartement…</div>' : `
+    <div class="goals-grid">
+      ${state.goals.map(g=>{
+        const pct = g.cible>0 ? Math.min(100, Math.round(g.actuel/g.cible*100)) : 0;
+        const color = pct>=100 ? '#2C71A6' : '#B8863A';
+        const f = goalForecast(g);
+        const forecastHtml = f.done
+          ? `<div class="goal-forecast good">Objectif atteint 🎉</div>`
+          : f.noPace
+            ? `<div class="goal-forecast">Ajoutez un versement mensuel prévu pour estimer une date.</div>`
+            : `<div class="goal-forecast">À ${fmt(g.versementMensuel)}/mois : atteint dans ${f.mois} mois<br>(~ ${monthLabel(f.target)})</div>`;
+        return `<div class="goal-stamp">
+          <div class="stamp-circle" style="background:conic-gradient(${color} ${pct*3.6}deg, #EEEEE4 0deg)">
+            <div class="stamp-inner">
+              <div class="icon">${g.icone}</div>
+              <div class="pct">${pct}%</div>
+            </div>
+          </div>
+          <div class="goal-name">${escapeHtml(g.nom)}</div>
+          <div class="goal-amounts">${fmt(g.actuel)} / ${fmt(g.cible)}</div>
+          ${forecastHtml}
+          <div class="goal-edit-group">
+            <div class="goal-edit">
+              <input type="number" step="0.01" placeholder="Déjà mis de côté" id="goal-actuel-${g.id}" value="${g.actuel||''}">
+              <button onclick="updateGoalActuel('${g.id}', document.getElementById('goal-actuel-${g.id}').value)">OK</button>
+            </div>
+            <div class="goal-edit">
+              <input type="number" step="0.01" placeholder="€ / mois prévu" id="goal-vers-${g.id}" value="${g.versementMensuel||''}">
+              <button onclick="updateGoalVersement('${g.id}', document.getElementById('goal-vers-${g.id}').value)">OK</button>
+            </div>
+            <button style="background:var(--brick); margin-top:4px;" onclick="deleteGoal('${g.id}')">Supprimer</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`}
+    <form class="add-form" onsubmit="event.preventDefault(); const f=this; addGoal(f.nom.value, f.cible.value, f.icone.value, f.versement.value, f.actuel.value); f.reset();">
+      <input type="text" name="nom" placeholder="Voyage au Japon, voiture…" required>
+      <input type="number" step="0.01" name="cible" placeholder="Objectif (€)" required>
+      <input type="number" step="0.01" name="actuel" placeholder="Déjà mis de côté (€)">
+      <input type="number" step="0.01" name="versement" placeholder="Versement prévu (€/mois)">
+      <select name="icone">${GOAL_ICONS.map(i=>`<option value="${i}">${i}</option>`).join('')}</select>
+      <button class="btn" type="submit">Créer l'objectif</button>
+    </form>
+  </div>`;
+}
+
+function render(){
+  const n = computeMonthNumbers();
+  let body = '';
+  if(currentTab==='dashboard') body = dashboardHtml(n);
+  else if(currentTab==='recurring') body = recurringHtml(n);
+  else if(currentTab==='onetime') body = onetimeHtml(n);
+  else if(currentTab==='savings') body = savingsHtml();
+  else if(currentTab==='credits') body = creditsHtml();
+  else if(currentTab==='goals') body = goalsHtml();
+
+  root.classList.remove('loading');
+  root.innerHTML = `
+  <div class="layout">
+    ${sidebarHtml()}
+    <main class="main">
+      <div class="inner">
+        ${topbarHtml()}
+        <section class="block">
+          ${body}
+        </section>
+        <footer class="note">Vos données restent enregistrées d'une visite à l'autre, propres à cet appareil.</footer>
+      </div>
+    </main>
+  </div>`;
+}
+
+loadAll();
+</script>
+</body>
+</html>
