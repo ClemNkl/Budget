@@ -26,6 +26,7 @@
     --radius:10px;
   }
   *{box-sizing:border-box;}
+  html{ background:var(--green-deep); }
   body{
     margin:0;
     background:var(--paper);
@@ -73,12 +74,16 @@
   .month-label{ font-family:'IBM Plex Mono', monospace; font-size:13.5px; min-width:140px; text-align:center; text-transform:capitalize; color:var(--ink-soft); }
 
   @media (max-width:780px){
-    .layout{ flex-direction:column; }
-    .sidebar{ width:100%; min-height:auto; position:static; padding:14px 10px; box-shadow:0 2px 8px rgba(21,58,91,0.18); }
+    .sidebar{ width:96px; padding:calc(18px + env(safe-area-inset-top)) 0 16px; }
     .sidebar .brand{ display:none; }
-    .side-tabs{ flex-direction:row; overflow-x:auto; gap:4px; padding:0 4px; }
-    .tab-btn{ flex-direction:column; gap:3px; font-size:10.5px; padding:8px 10px; border-left:none; border-bottom:3px solid transparent; border-radius:8px; white-space:nowrap; }
-    .tab-btn.active{ border-left:none; border-bottom:3px solid var(--gold); }
+    .side-tabs{ padding:0 6px; }
+    .tab-btn{ font-size:11.5px; padding:11px 6px; text-align:center; justify-content:center; line-height:1.25; }
+    .topbar{ padding:calc(18px + env(safe-area-inset-top)) 16px 6px; }
+    section.block{ padding:16px 16px 4px; }
+  }
+  @media (max-width:480px){
+    .sidebar{ width:78px; }
+    .tab-btn{ font-size:10px; padding:10px 4px; }
   }
 
   section.block{ padding:22px 28px 4px; }
@@ -510,22 +515,30 @@ function computeMonthNumbers(){
   return { key, m, applicableRecurring, recurringTotal, oneTimeTotal, oneTimeIncomeTotal, totalPrevu, paidTotal, revenuFixe, revenu, resteActuel, restePrevu, isCurrentMonth, daysInMonth, dayOfMonth, idealPace, paceRatio, markerRatio, isOverPace };
 }
 
-function paceGaugeHtml(n){
+function paymentGaugeHtml(n){
+  const key = n.key, m = n.m;
+  const totalDepenses = n.applicableRecurring.length + m.oneTime.length;
+  let payees = 0;
+  n.applicableRecurring.forEach(r=>{ const p = m.paid['r-'+r.id]; if(p&&p.done) payees++; });
+  m.oneTime.forEach(o=>{ const p = m.paid['o-'+o.id]; if(p&&p.done) payees++; });
+  const ratio = n.totalPrevu>0 ? Math.min(1, n.paidTotal/n.totalPrevu) : 0;
+  const complete = n.totalPrevu>0 && n.paidTotal >= n.totalPrevu - 0.01;
   return `
   <div class="pace-wrap">
     <div class="pace-track">
-      <div class="pace-fill ${n.isOverPace?'over':''}" style="width:${n.paceRatio*100}%"></div>
-      ${n.isCurrentMonth ? `<div class="pace-marker" style="left:${n.markerRatio*100}%"><span class="tag">aujourd'hui</span></div>` : ''}
+      <div class="pace-fill" style="width:${ratio*100}%"></div>
     </div>
     <div class="pace-legend">
       <span>0 €</span>
       <span>${fmt(n.totalPrevu)} prévu</span>
     </div>
-    ${n.isCurrentMonth ? `<div class="pace-verdict ${n.isOverPace?'bad':'good'}">
-      ${n.isOverPace
-        ? `Vous avez déjà payé ${fmt(n.paidTotal-n.idealPace)} de plus que le rythme théorique du ${n.dayOfMonth}${n.dayOfMonth>1?'e':'er'} jour du mois.`
-        : `Vous êtes dans le rythme : il serait normal d'avoir payé ${fmt(n.idealPace)} à ce stade du mois.`}
-    </div>` : ''}
+    <div class="pace-verdict ${complete?'good':''}">
+      ${totalDepenses===0
+        ? "Aucune dépense prévue ce mois-ci."
+        : complete
+          ? `Toutes les dépenses prévues sont payées (${payees}/${totalDepenses}).`
+          : `${payees}/${totalDepenses} dépenses cochées comme payées — il reste ${fmt(n.totalPrevu-n.paidTotal)} à régler.`}
+    </div>
   </div>`;
 }
 
@@ -574,8 +587,8 @@ function dashboardHtml(n){
   </div>
 
   <div class="card">
-    <h2><div><span class="eyebrow">Rythme du mois</span>Jauge de rythme des dépenses</div></h2>
-    ${paceGaugeHtml(n)}
+    <h2><div><span class="eyebrow">Ce mois-ci</span>Suivi des dépenses payées</div></h2>
+    ${paymentGaugeHtml(n)}
   </div>
 
   <div class="card">
